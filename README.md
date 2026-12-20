@@ -17,6 +17,7 @@ A comprehensive travel planning platform that helps users discover destinations,
 easytrip/
 ├── backend/          # FastAPI backend application
 ├── frontend/         # Next.js frontend application
+├── database/         # SQL migrations and seed data
 ├── docs/             # Documentation files
 ├── README.md         # This file
 └── tech_stack.md     # Technical stack documentation
@@ -25,10 +26,10 @@ easytrip/
 ## 🛠️ Tech Stack
 
 - **Backend**: Python 3.11+ with FastAPI
-- **Frontend**: Next.js 14 with TypeScript
+- **Frontend**: Next.js 16 with TypeScript and Tailwind CSS
 - **Database**: PostgreSQL 15+
-- **Cache**: Redis
-- **Deployment**: Docker, GitHub Actions
+- **Cache**: Redis (planned)
+- **Deployment**: Docker, GitHub Actions (planned)
 
 See [tech_stack.md](./tech_stack.md) for detailed technical documentation.
 
@@ -39,12 +40,64 @@ See [tech_stack.md](./tech_stack.md) for detailed technical documentation.
 - Python 3.11+
 - Node.js 20+
 - PostgreSQL 15+
-- Redis 7+
-- Docker (optional)
+- Docker (optional, for a local database)
 
 ### Installation
 
-Coming soon...
+Run these from the project folder (PowerShell).
+
+**1. Database.** Use either one:
+
+- Local: `docker compose up -d --wait db`
+- Supabase: copy the connection string from your project's dashboard
+
+**2. Backend**
+
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\python -m pip install -r ../requirements.txt
+# Create .env from .env.example, then fill in DATABASE_URL and JWT_SECRET
+.\venv\Scripts\python manage_db.py setup
+.\venv\Scripts\python -m uvicorn app.main:app --reload
+```
+
+`manage_db.py setup` creates the tables and loads the sample data. It records what it has
+applied, so it is safe to run again after adding a migration. If you created the tables by
+hand, run `manage_db.py baseline 018` first, using the number of the last file you applied.
+
+API docs: http://localhost:8000/docs
+
+**3. Frontend** (second terminal)
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Site: http://localhost:3000. Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` if the backend is
+not on `http://127.0.0.1:8000`.
+
+### Tests
+
+```powershell
+cd backend
+.\venv\Scripts\python -m pytest
+```
+
+`test_api.py` needs a seeded local database and is skipped against a remote one, because it creates
+and deletes users.
+
+### How the numbers work
+
+- **Data**: prices, distances, hours and facilities in `database/seed` are approximate sample
+  values. Check them against official sources before launch.
+- **Day trips** are up to 60 km by road and **weekend trips** up to 300 km.
+- **Missing routes** are estimated from coordinates and labelled "About" in the interface.
+- **Trip cost** assumes two people per room and four per car. Rules are in
+  `backend/app/planning.py`.
+- **Photos** come from Wikimedia Commons. Keep the credits, which most of the licences require.
 
 ## � Git Deployment Strategy
 
@@ -95,10 +148,10 @@ feature/user-auth (push)
 
 ## �📝 Development Roadmap
 
-- [ ] Project setup and structure
-- [ ] Database schema and models
-- [ ] Backend API development
-- [ ] Frontend UI development
+- [x] Project setup and structure
+- [x] Database schema and models
+- [x] Backend API development
+- [x] Frontend UI development
 - [ ] Testing and deployment
 
 ## 📄 License

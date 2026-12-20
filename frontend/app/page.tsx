@@ -48,6 +48,10 @@ export default function Home() {
 
         <div className="nav-links">
           <a href="#explore">Explore</a>
+          <Link href="/cities">Cities</Link>
+          <Link href="/places">Places</Link>
+          <Link href="/plan">Trip cost</Link>
+          <Link href="/my-trips">My trips</Link>
           <a href="#about">About</a>
         </div>
       </nav>
@@ -74,6 +78,10 @@ export default function Home() {
               Start exploring
               <span>→</span>
             </a>
+
+            <Link href="/cities" className="secondary-button">
+              Browse cities
+            </Link>
 
             <span className="hero-note">Built for curious travelers</span>
           </div>

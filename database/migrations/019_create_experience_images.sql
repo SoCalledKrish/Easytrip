@@ -1,4 +1,4 @@
-CREATE TABLE experience_images (
+CREATE TABLE IF NOT EXISTS experience_images (
 
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
@@ -20,5 +20,5 @@ CREATE TABLE experience_images (
 
 );
 
-CREATE INDEX idx_experience_images_experience
+CREATE INDEX IF NOT EXISTS idx_experience_images_experience
 ON experience_images(experience_id);

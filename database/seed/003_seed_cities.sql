@@ -54,4 +54,15 @@ VALUES
 'October to March',
 3,
 'Hill station known for coffee plantations.'
+),
+
+(
+(SELECT id FROM states WHERE slug='karnataka'),
+'Mangalore',
+'mangalore',
+12.9141,
+74.8560,
+'October to February',
+2,
+'Port city known for beaches, temples and coastal cuisine.'
 );

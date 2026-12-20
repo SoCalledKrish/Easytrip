@@ -1,6 +1,8 @@
-backend/.env
-backend/venv/
-__pycache__/
 venv/
 .env
 *.pyc
+backend/.env
+backend/venv/
+__pycache__/
+.pytest_cache/
+venv/

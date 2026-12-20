@@ -1538,3 +1538,191 @@ footer {
     text-align: center;
   }
 }
+
+/* =========================================================
+   PLANNER PAGES (cities, places, distances, trip cost, account)
+   Everything below applies only inside .planner.
+   ========================================================= */
+
+@theme {
+  --color-ink: #f4f7f5;
+  --color-muted: #a9b7b0;
+  --color-line: rgba(255, 255, 255, 0.1);
+  --color-mist: rgba(255, 255, 255, 0.055);
+  --color-panel: #121d18;
+  --color-asphalt: #24302b;
+  --color-signal: #f7c948;
+  --color-ghat: #8df0bd;
+  --color-laterite: #ff8e8e;
+  --font-sign: inherit;
+}
+
+.planner {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  color-scheme: dark;
+  line-height: 1.6;
+}
+
+.planner-main {
+  flex: 1;
+  width: 100%;
+  padding-bottom: 80px;
+}
+
+.planner-nav {
+  height: auto;
+  min-height: 76px;
+  flex-wrap: wrap;
+  gap: 8px 30px;
+  padding: 14px 0;
+}
+
+.planner-nav .nav-links {
+  flex: 1;
+}
+
+.planner .wrap {
+  width: 100%;
+  max-width: 1220px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+.planner :is(h1, h2, h3) {
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.planner h1 {
+  font-size: clamp(2.4rem, 5vw, 4rem);
+}
+
+.planner h2 {
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+}
+
+.planner section[id] {
+  scroll-margin-top: 60px;
+}
+
+.planner .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #07100d;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 180ms ease;
+}
+
+.planner .btn:hover {
+  opacity: 0.88;
+}
+
+.planner .btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.planner .btn-quiet {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--color-panel);
+  color: var(--text);
+}
+
+.planner .link {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.planner :is(.link, a.underline),
+.planner-main a:not(.btn, .group):hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.planner .field {
+  display: grid;
+  gap: 6px;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.planner .field :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  background: #171e1b;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.planner .table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+.planner .table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.planner .table-scroll :is(th, td) {
+  padding: 12px 18px;
+  vertical-align: top;
+}
+
+.planner .table-scroll thead th {
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.planner .table-scroll tbody tr {
+  border-top: 1px solid var(--border);
+}
+
+.planner .road {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.7) 0 2rem,
+      transparent 2rem 4rem
+    )
+    center / 100% 3px no-repeat,
+    var(--color-asphalt);
+}
+
+@media (max-width: 700px) {
+  .planner-nav .nav-links {
+    display: flex;
+    order: 1;
+    flex-basis: 100%;
+    gap: 20px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .planner-nav .nav-links a {
+    padding: 8px 0;
+  }
+}
