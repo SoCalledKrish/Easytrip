@@ -62,9 +62,9 @@ python -m venv venv
 .\venv\Scripts\python -m uvicorn app.main:app --reload
 ```
 
-`manage_db.py setup` creates the tables and loads the sample data. It records what it has
-applied, so it is safe to run again after adding a migration. If you created the tables by
-hand, run `manage_db.py baseline 018` first, using the number of the last file you applied.
+`manage_db.py setup` creates the tables and loads the sample data on an empty local database.
+For Supabase, run `manage_db.py add-data` instead: it only adds and updates rows, never tables or
+settings, and is safe to run again.
 
 API docs: http://localhost:8000/docs
 

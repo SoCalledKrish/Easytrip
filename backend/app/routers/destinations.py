@@ -1,3 +1,4 @@
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -10,19 +11,22 @@ router = APIRouter(
     tags=["Destinations"]
 )
 
-DESTINATION_CARD = """
+# Captions of credited photos read "<name>. Photo: <credit>".
+PHOTO_CREDIT = "NULLIF(split_part(caption, '. Photo: ', 2), '')"
+
+DESTINATION_CARD = f"""
     SELECT d.id, d.name, d.slug, d.short_description,
            d.entry_fee_min, d.entry_fee_max, d.visit_duration_minutes,
            d.latitude, d.longitude, d.is_featured,
            c.name AS city, c.slug AS city_slug,
            k.name AS category, k.slug AS category_slug,
-           i.image_url, i.credit AS image_credit,
+           i.image_url, i.image_credit,
            r.rating, r.review_count
     FROM destinations d
     JOIN cities c ON c.id = d.city_id
     JOIN categories k ON k.id = d.category_id
     LEFT JOIN LATERAL (
-        SELECT image_url, credit FROM destination_images
+        SELECT image_url, {PHOTO_CREDIT} AS image_credit FROM destination_images
         WHERE destination_id = d.id ORDER BY display_order, created_at LIMIT 1
     ) i ON TRUE
     LEFT JOIN LATERAL (
@@ -30,6 +34,16 @@ DESTINATION_CARD = """
         FROM reviews WHERE destination_id = d.id
     ) r ON TRUE
 """
+
+
+def photo_source(url):
+    """Page that describes a Wikimedia photo. None for photos hosted elsewhere."""
+    parts = urlsplit(url or "")
+    if not (parts.hostname or "").endswith(".wikimedia.org"):
+        return None
+    names = parts.path.split("/")
+    name = names[-2] if "thumb" in names else names[-1]
+    return f"https://commons.wikimedia.org/wiki/File:{name}"
 
 
 class ReviewIn(BaseModel):
@@ -107,10 +121,15 @@ def get_destination(city: str, slug: str):
                 SELECT full_description, google_maps_url, official_website
                 FROM destinations WHERE id = :id
             """, **params),
-            "images": fetch_all(conn, """
-                SELECT image_url, caption, credit, source_url FROM destination_images
-                WHERE destination_id = :id ORDER BY display_order, created_at
-            """, **params),
+            "images": [
+                {**image, "source_url": photo_source(image["image_url"])}
+                for image in fetch_all(conn, f"""
+                    SELECT image_url, split_part(caption, '. Photo: ', 1) AS caption,
+                           {PHOTO_CREDIT} AS credit
+                    FROM destination_images
+                    WHERE destination_id = :id ORDER BY display_order, created_at
+                """, **params)
+            ],
             "tags": fetch_all(conn, """
                 SELECT t.name, t.slug FROM tags t JOIN destination_tags dt ON dt.tag_id = t.id
                 WHERE dt.destination_id = :id ORDER BY t.name
@@ -143,13 +162,18 @@ def save_review(destination_id: UUID, review: ReviewIn, user: dict = Depends(cur
     """Create the user's review, or replace the one they already wrote."""
     with engine.begin() as conn:
         require_destination(conn, destination_id)
+        # Locking the user's row stops two quick clicks from adding two reviews.
+        fetch_one(conn, "SELECT 1 FROM users WHERE id = :id FOR UPDATE", id=user["id"])
+        values = {"user_id": user["id"], "destination_id": destination_id, **review.model_dump()}
         return fetch_one(conn, """
+            UPDATE reviews SET rating = :rating, comment = :comment, updated_at = NOW()
+            WHERE user_id = :user_id AND destination_id = :destination_id
+            RETURNING id, rating, comment, updated_at
+        """, **values) or fetch_one(conn, """
             INSERT INTO reviews (user_id, destination_id, rating, comment)
             VALUES (:user_id, :destination_id, :rating, :comment)
-            ON CONFLICT (user_id, destination_id)
-            DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, updated_at = NOW()
             RETURNING id, rating, comment, updated_at
-        """, user_id=user["id"], destination_id=destination_id, **review.model_dump())
+        """, **values)
 
 
 @router.delete("/destinations/{destination_id}/review", status_code=204)

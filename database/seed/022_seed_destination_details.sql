@@ -91,4 +91,4 @@ FROM (VALUES
 ) AS v(destination, opens, closes, closed_day)
 JOIN destinations d ON d.slug = v.destination
 CROSS JOIN generate_series(0, 6) AS day
-ON CONFLICT DO NOTHING;
+WHERE NOT EXISTS (SELECT 1 FROM operating_hours x WHERE x.destination_id = d.id);

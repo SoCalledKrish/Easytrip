@@ -2,18 +2,28 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.database import engine, fetch_all, fetch_one
 from app.planning import DAY_TRIP_KM, WEEKEND_TRIP_KM, estimate_route, stored_routes
-from app.routers.destinations import DESTINATION_CARD
+from app.routers.destinations import DESTINATION_CARD, PHOTO_CREDIT, photo_source
 
 router = APIRouter(
     prefix="/cities",
     tags=["Cities"]
 )
 
+# A city is shown with the photo of its top place.
+CITY_PHOTO = f"""
+    LEFT JOIN LATERAL (
+        SELECT i.image_url, {PHOTO_CREDIT} AS image_credit
+        FROM destinations d JOIN destination_images i ON i.destination_id = d.id
+        WHERE d.city_id = c.id
+        ORDER BY d.is_featured DESC, d.name, i.display_order, i.created_at LIMIT 1
+    ) p ON TRUE
+"""
+
 # Daily budget is per person, with two people sharing a room.
 CITY_SELECT = """
     SELECT c.id, c.name, c.slug, s.name AS state, c.latitude, c.longitude,
            c.best_time_to_visit, c.ideal_trip_days, c.description,
-           c.image_url, c.image_credit, c.image_source_url,
+           p.image_url, p.image_credit,
            (SELECT COUNT(*) FROM destinations d WHERE d.city_id = c.id) AS place_count,
            b.daily_min, b.daily_max
     FROM cities c
@@ -26,7 +36,7 @@ CITY_SELECT = """
             FROM cost_estimates e WHERE e.city_id = c.id
         ) totals
     ) b ON TRUE
-"""
+""" + CITY_PHOTO
 
 TIER_ORDER = "CASE budget_type WHEN 'Budget' THEN 1 WHEN 'Standard' THEN 2 WHEN 'Premium' THEN 3 WHEN 'Luxury' THEN 4 ELSE 5 END"
 
@@ -56,6 +66,7 @@ def get_city(slug: str):
         city = get_city_or_404(conn, slug)
         return {
             **city,
+            "image_source_url": photo_source(city["image_url"]),
             "destinations": fetch_all(conn, DESTINATION_CARD + """
                 WHERE d.city_id = :id ORDER BY d.is_featured DESC, d.name
             """, id=city["id"]),
@@ -82,11 +93,11 @@ def get_trips(slug: str):
         origin = get_city_or_404(conn, slug)
         others = fetch_all(conn, """
             SELECT c.id, c.name, c.slug, c.latitude, c.longitude, c.description,
-                   c.image_url, c.image_credit,
+                   p.image_url, p.image_credit,
                    ARRAY(SELECT d.name FROM destinations d WHERE d.city_id = c.id
                          ORDER BY d.is_featured DESC, d.name LIMIT 3) AS top_places
-            FROM cities c WHERE c.id <> :id
-        """, id=origin["id"])
+            FROM cities c
+        """ + CITY_PHOTO + " WHERE c.id <> :id", id=origin["id"])
         shortest = {}
         for route in stored_routes(conn, origin["id"]):
             if route["travel_mode"] in ("Car", "Bus", "Road"):

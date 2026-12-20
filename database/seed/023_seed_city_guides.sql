@@ -112,4 +112,9 @@ FROM (VALUES
 ) AS v(origin, target, mode, km, mins, cmin, cmax)
 JOIN cities a ON a.slug = v.origin
 JOIN cities b ON b.slug = v.target
-ON CONFLICT DO NOTHING;
+WHERE NOT EXISTS (
+    SELECT 1 FROM travel_routes x
+    WHERE x.travel_mode = v.mode
+      AND ((x.source_city_id = a.id AND x.destination_city_id = b.id)
+        OR (x.source_city_id = b.id AND x.destination_city_id = a.id))
+);
